@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FUI - Fila Inteligente</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0f172a;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.app{
+width:360px;
+height:640px;
+background:linear-gradient(180deg,#2563eb,#06b6d4);
+border-radius:30px;
+overflow:hidden;
+color:white;
+padding:15px;
+}
+
+.tela{display:none;}
+.ativa{display:block;}
+
+.topo{
+display:flex;
+align-items:center;
+gap:10px;
+}
+
+.voltar{
+cursor:pointer;
+font-size:20px;
+}
+
+input{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:none;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:15px;
+border:none;
+border-radius:10px;
+background:#0ea5e9;
+color:white;
+}
+
+.card{
+background:rgba(255,255,255,0.2);
+padding:15px;
+border-radius:15px;
+margin-top:15px;
+}
+
+.preview-box{
+display:flex;
+justify-content:center;
+margin-top:10px;
+}
+
+video, img{
+width:220px;
+height:160px;
+object-fit:cover;
+border-radius:12px;
+}
+
+.progress{
+height:10px;
+background:#ffffff55;
+border-radius:10px;
+overflow:hidden;
+margin-top:10px;
+}
+
+.barra{
+height:100%;
+background:#22c55e;
+width:0%;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- INICIO -->
+<div id="inicio" class="tela ativa">
+<h2>FUI</h2>
+<button onclick="trocar('login')">Entrar</button>
+<button onclick="trocar('cadastro')">Cadastrar</button>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="tela">
+<div class="topo">
+<span class="voltar" onclick="trocar('inicio')">←</span>
+<h2>Login</h2>
+</div>
+
+<input id="lEmail" placeholder="Email">
+<input id="lSenha" type="password" placeholder="Senha">
+
+<button onclick="login()">Entrar</button>
+</div>
+
+<!-- CADASTRO -->
+<div id="cadastro" class="tela">
+<div class="topo">
+<span class="voltar" onclick="trocar('inicio')">←</span>
+<h2>Cadastro</h2>
+</div>
+
+<input id="nome" placeholder="Nome">
+<input id="email" placeholder="Email">
+<input id="cpf" placeholder="CPF" maxlength="14">
+<input id="rg" placeholder="RG" maxlength="12">
+<input id="senha" type="password" placeholder="Senha">
+
+<button onclick="cadastrar()">Cadastrar</button>
+</div>
+
+<!-- CAMERA -->
+<div id="camera" class="tela">
+<div class="topo">
+<span class="voltar" onclick="trocar('cadastro')">←</span>
+<h2>Câmera</h2>
+</div>
+
+<div class="preview-box">
+<video id="video" autoplay></video>
+<img id="preview" style="display:none;">
+</div>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<button onclick="tirarFoto()">📸 Tirar Foto</button>
+<button onclick="apagarFoto()">🗑 Apagar Foto</button>
+
+<button id="btnConfirmar" onclick="confirmarFoto()" style="display:none;">
+✔️ Continuar
+</button>
+
+</div>
+
+<!-- SENHA -->
+<div id="senhaTela" class="tela">
+<div class="topo">
+<span class="voltar" onclick="trocar('camera')">←</span>
+<h2>Senha</h2>
+</div>
+
+<div class="card">
+<p id="infoUser"></p>
+<h1 id="senhaGerada"></h1>
+<p id="dataHora"></p>
+<p id="tempo"></p>
+<p id="atendidos"></p>
+
+<div class="progress">
+<div id="barra" class="barra"></div>
+</div>
+</div>
+</div>
+
+</div>
+
+<script>
+
+// TROCA
+function trocar(t){
+document.querySelectorAll('.tela').forEach(e=>e.classList.remove('ativa'));
+document.getElementById(t).classList.add('ativa');
+}
+
+// CPF
+cpf.oninput = ()=>{
+let v = cpf.value.replace(/\D/g,"").substring(0,11);
+v = v.replace(/(\d{3})(\d)/,"$1.$2");
+v = v.replace(/(\d{3})(\d)/,"$1.$2");
+v = v.replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+cpf.value = v;
+};
+
+// RG
+rg.oninput = ()=>{
+let v = rg.value.replace(/\D/g,"").substring(0,9);
+v = v.replace(/(\d{2})(\d)/,"$1.$2");
+v = v.replace(/(\d{3})(\d)/,"$1.$2");
+v = v.replace(/(\d{3})(\d{1})$/,"$1-$2");
+rg.value = v;
+};
+
+// CADASTRO
+function cadastrar(){
+if(!nome.value || !email.value || !cpf.value || !rg.value || !senha.value){
+alert("Preencha tudo!");
+return;
+}
+
+// REMOVE ESPAÇOS DO NOME
+let nomeSemEspaco = nome.value.replace(/\s+/g,"");
+
+localStorage.setItem("user",JSON.stringify({
+nome:nomeSemEspaco,
+email:email.value,
+senha:senha.value,
+cpf:cpf.value
+}));
+
+trocar('camera');
+}
+
+// LOGIN
+function login(){
+let u = JSON.parse(localStorage.getItem("user"));
+if(!u || lEmail.value!==u.email || lSenha.value!==u.senha){
+alert("Erro login");
+return;
+}
+trocar('camera');
+}
+
+// CAMERA
+let foto=false;
+
+navigator.mediaDevices.getUserMedia({video:true})
+.then(s=>video.srcObject=s);
+
+function tirarFoto(){
+let ctx = canvas.getContext("2d");
+
+canvas.width = video.videoWidth;
+canvas.height = video.videoHeight;
+
+ctx.drawImage(video,0,0);
+
+let img = canvas.toDataURL("image/png");
+
+preview.src = img;
+preview.style.display="block";
+video.style.display="none";
+
+foto=true;
+
+// MOSTRAR BOTÃO
+btnConfirmar.style.display="block";
+}
+
+function apagarFoto(){
+preview.style.display="none";
+video.style.display="block";
+
+foto=false;
+
+// ESCONDER BOTÃO
+btnConfirmar.style.display="none";
+}
+
+// CONFIRMAR
+function confirmarFoto(){
+if(!foto){
+alert("Tire a foto!");
+return;
+}
+gerarSenha();
+}
+
+// FILA
+let pos=10;
+let atendidosTotal=0;
+
+function gerarSenha(){
+trocar('senhaTela');
+
+let user = JSON.parse(localStorage.getItem("user"));
+
+senhaGerada.innerText="A"+Math.floor(Math.random()*900+100);
+infoUser.innerText=user.nome+" | "+user.cpf;
+
+let agora=new Date();
+dataHora.innerText=agora.toLocaleDateString()+" - "+agora.toLocaleTimeString();
+
+let intervalo=setInterval(()=>{
+if(pos>0){
+pos--;
+atendidosTotal++;
+
+tempo.innerText=pos+" pessoas na frente";
+atendidos.innerText="Atendidos: "+atendidosTotal;
+
+barra.style.width=(100-pos*10)+"%";
+}else{
+tempo.innerText="Sua vez chegou!";
+clearInterval(intervalo);
+}
+},2000);
+}
+
+</script>
+
+</body>
+</html>
